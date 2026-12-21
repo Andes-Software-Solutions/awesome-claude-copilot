@@ -13,7 +13,11 @@ moves `[Unreleased]` under a version heading, tags, and publishes the GitHub Rel
 
 ### Added
 
-- **OpenAI Codex support, next to Claude Code and GitHub Copilot** (all plugins 1.18.0). Seven plugins install with `codex plugin marketplace add Andes-Software-Solutions/awesome-claude-copilot`, then `codex plugin add andes-core@andes` and the stacks you use (`andes-documents` stays Copilot-only). Codex installs no dependencies, so add `andes-core` first. Codex plugins cannot register agents: run `$andes-core:andes-init`, approve the agent install, and start a new session; run it again after you add, update, or remove a plugin. The six agents run on GPT-6.2 Sol, and the reviewers are read-only by instruction, not by sandbox. For Azure DevOps, `azure-devops-init` gives you a `config.toml` block. The `AGENTS.md` block changed too, so re-run `andes-init` on any harness. Not yet verified: a live delegation to an agent, installing from GitHub, the VS Code extension, and an Azure DevOps connection from Codex. See `docs/2026-12-codex-harness.md`.
+- **OpenAI Codex support, next to Claude Code and GitHub Copilot** (all plugins 1.18.1). Seven plugins install with `codex plugin marketplace add Andes-Software-Solutions/awesome-claude-copilot`, then `codex plugin add andes-core@andes` and the stacks you use (`andes-documents` stays Copilot-only). Codex installs no dependencies, so add `andes-core` first. Codex plugins cannot register agents: run `$andes-core:andes-init`, approve the agent install, and start a new session; run it again after you add, update, or remove a plugin. The six agents run on GPT-6.2 Sol, and the reviewers are read-only by instruction, not by sandbox. For Azure DevOps, `azure-devops-init` gives you a `config.toml` block. The `AGENTS.md` block changed too, so re-run `andes-init` on any harness. Not yet verified: a live delegation to an agent, installing from GitHub, the VS Code extension, and an Azure DevOps connection from Codex. See `docs/2026-12-codex-harness.md`.
+
+### Fixed
+
+- **The Codex agent installer leaves a broken symbolic link alone** (all plugins 1.18.1). A broken link in `~/.codex/agents/` with the same name as an Andes agent was treated as a missing file, so the agent could be written to wherever the link pointed. The installer now keeps the link, like any other file Andes did not write.
 
 ## [1.17.0] - 2026-12-21
 

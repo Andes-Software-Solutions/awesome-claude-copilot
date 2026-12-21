@@ -54,8 +54,10 @@ export function planInstall(agents, dest) {
   const plan = [];
   const installed = (file) => {
     const path = join(dest, file);
-    if (!existsSync(path)) return null;
-    const text = lstatSync(path).isFile() ? norm(readFileSync(path, 'utf8')) : '';
+    // existsSync follows links, so it misses a dangling one, and writing there would create its target.
+    const entry = lstatSync(path, { throwIfNoEntry: false });
+    if (!entry) return null;
+    const text = entry.isFile() ? norm(readFileSync(path, 'utf8')) : '';
     return { managed: text.startsWith(MARKER), text };
   };
   for (const [file, source] of agents) {

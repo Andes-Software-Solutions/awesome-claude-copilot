@@ -1,6 +1,6 @@
 # ADR-004: Codex as a Third Harness
 
-**Status**: Accepted. Install and loading verified with Codex CLI 0.179.0; a live session is not yet verified (see [Not verified](#not-verified)). Ships in 1.18.0 (all plugins, lockstep).
+**Status**: Accepted. Install and loading verified with Codex CLI 0.179.0; a live session is not yet verified (see [Not verified](#not-verified)). Ships in 1.18.1 (all plugins, lockstep).
 **Date**: 2026-12-21
 **Extends**: [2026-09-harness-trees.md](2026-09-harness-trees.md) (ADR-003), from two plugin trees to three.
 
@@ -41,7 +41,7 @@ Each plugin carries its TOML files, and `andes-init` copies them to `~/.codex/ag
 The installer protects files it does not own:
 
 - Every generated file starts with an `# andes-managed:` marker.
-- It never overwrites or removes a file without that marker. Such a file is used in place of the Andes agent until you rename it.
+- It never overwrites or removes a file without that marker. Such a file is used in place of the Andes agent until you rename it. A broken symbolic link under an agent's name is left alone too.
 - It removes a managed agent whose plugin is no longer installed.
 - It stops without changing anything when it finds no agents next to it, so a copy run from the wrong tree cannot remove your agents.
 

@@ -1,4 +1,4 @@
-<!-- andes:begin v1.18.0 -->
+<!-- andes:begin v1.18.1 -->
 # Andes engineering standards
 
 Shared by Claude Code, GitHub Copilot, and Codex. The `andes-init` skill replaces this block on refresh; put project-specific instructions after the `andes:end` marker. On Codex, this file explicitly asks you to spawn the agents named below by `agent_type`, with `fork_turns: none` and a self-contained task; if one is missing, suggest `andes-init`.

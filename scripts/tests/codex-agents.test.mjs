@@ -2,7 +2,7 @@
 // copy to compare here (mirror/* covers the installer), so ANDES_TREE does not apply.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -126,6 +126,20 @@ test('never changes a file without the marker', (t) => {
   assert.match(r.out, /keep\s+andes-writer\.toml/);
   assert.equal(readFileSync(join(c.dest, 'andes-writer.toml'), 'utf8'), 'name = "mine"\n');
   assert.deepEqual(c.installed(), ['andes-reviewer.toml', 'andes-writer.toml', 'other.toml']);
+});
+
+test('never writes through a dangling symlink', (t) => {
+  const c = cache(t);
+  const target = join(c.root, 'elsewhere');
+  const link = join(c.dest, 'andes-writer.toml');
+  mkdirSync(c.dest, { recursive: true });
+  // A junction needs no privilege on Windows; other platforms ignore the type.
+  symlinkSync(target, link, 'junction');
+  const r = c.run();
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /keep\s+andes-writer\.toml/);
+  assert.ok(lstatSync(link).isSymbolicLink());
+  assert.ok(!existsSync(target));
 });
 
 test('removes the agents of an uninstalled plugin', (t) => {
