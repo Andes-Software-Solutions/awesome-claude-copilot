@@ -11,6 +11,8 @@ moves `[Unreleased]` under a version heading, tags, and publishes the GitHub Rel
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-12-21
+
 ### Added
 
 - **OpenAI Codex support, next to Claude Code and GitHub Copilot** (all plugins 1.18.1). Seven plugins install with `codex plugin marketplace add Andes-Software-Solutions/awesome-claude-copilot`, then `codex plugin add andes-core@andes` and the stacks you use (`andes-documents` stays Copilot-only). Codex installs no dependencies, so add `andes-core` first. Codex plugins cannot register agents: run `$andes-core:andes-init`, approve the agent install, and start a new session; run it again after you add, update, or remove a plugin. The six agents run on GPT-6.2 Sol, and the reviewers are read-only by instruction, not by sandbox. For Azure DevOps, `azure-devops-init` gives you a `config.toml` block. The `AGENTS.md` block changed too, so re-run `andes-init` on any harness. Not yet verified: a live delegation to an agent, installing from GitHub, the VS Code extension, and an Azure DevOps connection from Codex. See `docs/2026-12-codex-harness.md`.
@@ -295,7 +297,8 @@ moves `[Unreleased]` under a version heading, tags, and publishes the GitHub Rel
 - One-word body drift between `.claude/rules/blazor-wasm.md` and its Copilot twin ("Durable cross-device" vs "Durable, cross-device"), found by the new repo audit on its first run — along with the GitHub Actions Reviewer model-parity gap, now recorded as a deliberate override.
 - The Copilot `ngrx-signals-sync` prompt now mirrors refreshed skill files back into `.claude/skills/`, so a Copilot-run sync no longer silently desyncs the two harnesses. Also corrected the C# Expert's test-naming guidance to the repo's `MethodName_Scenario_ExpectedBehavior` standard and removed 11 duplicate tool entries from the C#/.NET Janitor agent frontmatter.
 
-[Unreleased]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.17.0...HEAD
+[Unreleased]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.18.1...HEAD
+[1.18.1]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.17.0...v1.18.1
 [1.17.0]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.16.1...v1.17.0
 [1.16.1]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.14.0...v1.16.0
