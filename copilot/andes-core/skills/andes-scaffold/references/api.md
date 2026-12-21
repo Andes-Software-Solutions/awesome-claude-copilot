@@ -16,11 +16,13 @@ The six projects sit directly in `<name>-api/`, with no `src/` folder; only the 
 
 ## 1. Solution and projects
 
-1. `dotnet new sln --name <Root>`. .NET 10 writes `<Root>.slnx`.
+Every `dotnet new` that creates a project below passes `--framework <TFM>`, the target framework chosen in the skill's Ask step (`net10.0` by default). Without it the template targets the installed SDK's own version, so a machine with only the .NET 11 SDK would get `net11.0` ([`dotnet new` templates](https://learn.microsoft.com/dotnet/core/tools/dotnet-new-sdk-templates)).
+
+1. `dotnet new sln --name <Root>`. The .NET 10 and later SDKs write `<Root>.slnx`.
 2. `dotnet new globaljson` pinned to the installed SDK with `--roll-forward latestFeature`, and `dotnet new gitignore`.
-3. `dotnet new webapi --name <Root>.Api --output <Root>.Api`. Minimal APIs is the template default; never pass `--use-controllers`.
-4. `dotnet new classlib --name <Root>.Service --output <Root>.Service`, and the same for `<Root>.Repository`, `<Root>.Entity`, `<Root>.Dto`, and `<Root>.Common`.
-5. `dotnet new xunit3 --name <Root>.Unit.Test --output test/<Root>.Unit.Test`, and the same for `<Root>.Integration.Test`. Apply the Microsoft Testing Platform settings from `csharp-xunit`. Install the template first if it is missing (`dotnet new install xunit.v3.templates`).
+3. `dotnet new webapi --name <Root>.Api --output <Root>.Api --framework <TFM>`. Minimal APIs is the template default; never pass `--use-controllers`.
+4. `dotnet new classlib --name <Root>.Service --output <Root>.Service --framework <TFM>`, and the same for `<Root>.Repository`, `<Root>.Entity`, `<Root>.Dto`, and `<Root>.Common`.
+5. `dotnet new xunit3 --name <Root>.Unit.Test --output test/<Root>.Unit.Test --framework <TFM>`, and the same for `<Root>.Integration.Test`. Apply the Microsoft Testing Platform settings from `csharp-xunit`. Install the template first if it is missing (`dotnet new install xunit.v3.templates`).
 6. `dotnet sln add` every project.
 7. Add project references exactly as the layering in `dotnet-api-architecture` lists them:
    - `Api` → `Service`, `Repository`, `Dto`, `Common`
@@ -34,8 +36,8 @@ The six projects sit directly in `<name>-api/`, with no `src/` folder; only the 
 
 ## 2. Build settings
 
-- **`Directory.Build.props`:** the TFM the SDK targets (`net10.0`), `Nullable` enabled, `ImplicitUsings` enabled, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, and `AnalysisLevel` `latest-recommended`. Remove these properties from each csproj.
-- **`Directory.Packages.props`:** set `ManagePackageVersionsCentrally` and add one `PackageVersion` per package. Take each latest stable version from NuGet, never from memory:
+- **`Directory.Build.props`:** `<TargetFramework>` set to the chosen TFM (`net10.0` by default), `Nullable` enabled, `ImplicitUsings` enabled, `TreatWarningsAsErrors`, `EnforceCodeStyleInBuild`, and `AnalysisLevel` `latest-recommended`. Remove these properties from each csproj.
+- **`Directory.Packages.props`:** set `ManagePackageVersionsCentrally` and add one `PackageVersion` per package. Take each latest stable version from NuGet, never from memory. The `Microsoft.EntityFrameworkCore.*` and `Microsoft.AspNetCore.*` packages take the latest patch of the TFM's major version (`10.0.x` on `net10.0`), because EF Core 11 runs only on .NET 11:
   - `FluentValidation.DependencyInjectionExtensions`
   - `Microsoft.EntityFrameworkCore.SqlServer` (or the chosen store's provider) and `Microsoft.EntityFrameworkCore.Design`
   - `Microsoft.AspNetCore.OpenApi` and `Scalar.AspNetCore`

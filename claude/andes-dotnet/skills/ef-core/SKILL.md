@@ -5,7 +5,7 @@ description: "Use when writing or reviewing Entity Framework Core code: DbContex
 
 # Entity Framework Core Best Practices
 
-Targets EF Core 10. Placement and names per `dotnet-api-architecture`; base entities per `ef-core-base-entities`; lookup tables per `ef-core-enum-reference-tables`.
+Targets EF Core 10 on `net10.0`, the default. EF Core 11 needs the .NET 11 SDK and runtime, so use it only on `net11.0`, with the changes under **EF Core 11** below. Placement and names per `dotnet-api-architecture`; base entities per `ef-core-base-entities`; lookup tables per `ef-core-enum-reference-tables`.
 
 ## Data Context Design
 
@@ -65,6 +65,19 @@ await strategy.ExecuteAsync(async ct =>
 
 - If the connection drops during commit, the strategy replays the unit as if it rolled back. Client-generated Guid keys (`ef-core-base-entities`) turn a replay of a commit that did succeed into a duplicate-key failure instead of a duplicate row. An int identity key gives no such protection: the replay inserts a second row unless the table has a unique natural key.
 - Retry buffers each result set in memory, so page large reads instead of streaming one unbounded `AsAsyncEnumerable`.
+
+## EF Core 11 (`net11.0` only)
+
+[What's new](https://learn.microsoft.com/ef/core/what-is-new/ef-core-11.0/whatsnew) · [breaking changes](https://learn.microsoft.com/ef/core/what-is-new/ef-core-11.0/breaking-changes)
+
+- `UseSqlServer` defaults to compatibility level 160 (SQL Server 2022); against an older server or a lower database level, set it: `sql => sql.UseCompatibilityLevel(150)`
+- Microsoft.Data.SqlClient 7 moved Entra ID authentication out of the core package: a connection that authenticates with Entra (managed identity included, `csharp-standards`) needs a `Microsoft.Data.SqlClient.Extensions.Azure` package reference
+- `AsSplitQuery()` throws `DbQueryConcurrencyException` when rows change between its statements; re-run the query, run it in a snapshot or serializable transaction, or use `AsSingleQuery()`
+- Complex types: configure nested members directly (`Property(e => e.Address.City)`), and keys and indexes can target scalar members of non-collection complex types (`HasIndex(c => c.Address.PostalCode)`)
+- `MigrateAsync` throws when the assembly holds no migrations, so call it only once a migration exists
+- The model snapshot records `LastMigrationId`, so migrations added on two branches conflict on merge; discard one branch's migrations and re-add them on top of the other
+- Scaffolded migration class names include the migration ID (`_20261118152232_AddBlog`); if CA1707 fires on them under `TreatWarningsAsErrors`, set `dotnet_diagnostic.CA1707.severity = none` on the same `Migrations/*.cs` glob that marks them generated (`dotnet-api-architecture` `references/persistence.md`)
+- `services.RemoveDbContext<TContext>()` drops a context's registration and configuration, so a test host can re-add it on another provider (`csharp-xunit`)
 
 ## Security
 

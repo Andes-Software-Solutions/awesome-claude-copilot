@@ -93,7 +93,7 @@ const CONFIG = {
   // Claude Code's main session implements code, so these roles exist only for Copilot, as do the
   // agents of COPILOT_ONLY plugins.
   copilotOnlyAgents: [
-    'andes-planner-expert', 'andes-full-stack-expert', 'andes-csharp-expert',
+    'andes-orchestrator', 'andes-planner-expert', 'andes-full-stack-expert', 'andes-csharp-expert',
     'andes-angular-expert', 'andes-csharp-dotnet-janitor', 'andes-document-designer',
   ],
   // Copilot agents that implement and therefore carry the "## Review loop" section of AGENTS.md
@@ -110,6 +110,7 @@ const CONFIG = {
     'andes-angular-code-reviewer': 'high',
     'andes-github-actions-reviewer': 'high',
     'andes-prd-generator': 'high',
+    'andes-orchestrator': 'high',
     'andes-planner-expert': 'high',
     'andes-full-stack-expert': 'high',
     'andes-csharp-expert': 'high',
@@ -165,10 +166,19 @@ const CONFIG = {
   // Copilot has no path-scoped edit tool, so the planner's write scope rests on its tools (edit, never
   // execute) and on its body stating the path.
   plannerWriteScope: { agent: 'andes-planner-expert', path: 'docs/plans/' },
+  // The orchestrator only delegates; a write or command tool would let it bypass the implementers and
+  // their review loop. It never calls a reviewer either: each implementer owns its two review rounds, and
+  // a reviewer run on top of them would allow a third and fourth.
+  orchestratorScope: { agent: 'andes-orchestrator', forbidden: ['edit', 'execute'], forbiddenSubagentSuffix: '-reviewer' },
   // MCP tools each research or implementer agent must be granted, in Copilot `server/tool` form.
   // A Claude twin is checked through the plugin that ships the server. This is what guarantees the
   // planner and the writers ground version-specific answers in the right server, not in memory.
   requiredMcpGrants: {
+    'andes-orchestrator': [
+      'microsoft-learn/microsoft_docs_search', 'microsoft-learn/microsoft_docs_fetch',
+      'angular-cli/list_projects',
+      'context7/resolve-library-id', 'context7/query-docs',
+    ],
     'andes-planner-expert': [
       'microsoft-learn/microsoft_docs_search', 'microsoft-learn/microsoft_docs_fetch',
       'angular-cli/get_best_practices', 'angular-cli/search_documentation',
@@ -788,6 +798,19 @@ if (runs('agents')) {
         const path = scope.path.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
         if (!new RegExp(`\\bonly\\b[^.\\n]*\`${path}\``).test(a.body)) {
           add('agents', 'planner-scope', 'error', `Planner body must state that its only writes are under \`${scope.path}\``, [a.path]);
+        }
+      }
+      const orch = CONFIG.orchestratorScope;
+      if (a.stem === orch.agent) {
+        for (const t of tools) {
+          if (orch.forbidden.some((f) => t === f || t.startsWith(`${f}/`))) {
+            add('agents', 'orchestrator-scope', 'error', `Orchestrator is granted '${t}'; it delegates every change and runs no commands`, [a.path]);
+          }
+        }
+        for (const t of fmList(a.fm, 'agents') ?? []) {
+          if (t.endsWith(orch.forbiddenSubagentSuffix)) {
+            add('agents', 'orchestrator-scope', 'error', `Orchestrator may invoke '${t}'; the implementer's loop owns both review rounds`, [a.path]);
+          }
         }
       }
     }

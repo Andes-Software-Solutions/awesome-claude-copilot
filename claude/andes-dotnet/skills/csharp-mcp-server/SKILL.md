@@ -7,7 +7,7 @@ description: "Use when building or reviewing a Model Context Protocol (MCP) serv
 
 ## Packages and host
 
-- `ModelContextProtocol` (stable; latest from NuGet) for stdio servers on Microsoft.Extensions.Hosting; `ModelContextProtocol.AspNetCore` for HTTP servers; `ModelContextProtocol.Core` for client-only or low-level server code.
+- `ModelContextProtocol` (stable; latest from NuGet) for stdio servers on Microsoft.Extensions.Hosting; `ModelContextProtocol.AspNetCore` for HTTP servers; `ModelContextProtocol.Core` for client-only or low-level server code. Start a new server from `dotnet new mcpserver`, bundled in the .NET 11 SDK; on the .NET 10 SDK, `dotnet new install Microsoft.McpServer.ProjectTemplates` first.
 - Register with `builder.Services.AddMcpServer()`, then `.WithStdioServerTransport()` or `.WithHttpTransport()`, then `.WithToolsFromAssembly()` (or `.WithTools<T>()`), prompts, and resources.
 - stdio servers log to stderr only — `builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace)` — because stdout carries the protocol.
 - Code templates, prompts, resources, and the HTTP transport with authentication: [references/patterns.md](references/patterns.md).

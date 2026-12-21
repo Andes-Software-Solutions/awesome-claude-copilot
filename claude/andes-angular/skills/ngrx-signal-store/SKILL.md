@@ -18,7 +18,7 @@ State is a **deeply-signalized tree**: every object-literal member becomes a `De
 ## Production defaults
 
 - **Leave `protectedState` on.** It is the default, and it is what stops components from reaching in and mutating state. `signalStore({ protectedState: false }, …)` exists, but it trades away the one guarantee that keeps data flow one-directional. Tests do not need it — use `unprotected()` from `@ngrx/signals/testing` instead.
-- **Choose the lifetime deliberately.** `signalStore({ providedIn: 'root' }, …)` gives one app-wide instance. Listing the store in a component's or route's `providers: []` ties its lifetime to that component, which is what you want for local, disposable state.
+- **Choose the lifetime deliberately.** `signalStore({ providedIn: 'root' }, …)` gives one app-wide instance. Listing the store in a component's `providers: []` ties its lifetime to that component, which is what you want for local, disposable state. A route's `providers: []` ties it to the route's injector, which the router never destroys unless `provideRouter` enables `withAutoCleanupInjectors()` (v22.2+); without it, route-scoped state survives leaving the route.
 - **Inject via default parameters** — `withMethods((store, books = inject(BooksData)) => ({ … }))`. It keeps the feature a plain function and stays testable.
 - **Write state updaters as standalone functions** returning `PartialStateUpdater<T>`, not as store methods. They tree-shake, they test in isolation, and they compose in a single call: `patchState(store, setAllEntities(books), setFulfilled())`.
 - **Prefix private members with `_`.** `_totals`, `_load()` — inaccessible from outside the store, so the public surface stays intentional.

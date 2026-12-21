@@ -11,6 +11,21 @@ moves `[Unreleased]` under a version heading, tags, and publishes the GitHub Rel
 
 ## [Unreleased]
 
+### Added
+
+- **`andes-orchestrator` agent in `andes-core` (Copilot only)** (all plugins 1.17.0). Start a session with `/agent andes-orchestrator`: it plans through `andes-planner-expert`, stops for your approval, dispatches the plan's implementer (C#, janitor, Angular, full-stack, or the writer), then checks the review verdict, the docs, and the build and tests. It never runs reviewers itself (the implementer's loop owns both review rounds) and reports a change without a verdict as unreviewed, naming the reviewer for you to run. It passes each agent a short project-context packet, because Copilot CLI subagents do not inherit `AGENTS.md`. It delegates only (no `edit`, `execute`, or `web`) and runs Claude Opus 5.5 at `high`, which adds one Opus hop and more AI Credits per run than starting an implementer directly. Routes it cannot dispatch (Terraform, uninstalled plugins) stop with the agent to run. New audit rule `agents/orchestrator-scope` fails if it is granted `edit` or `execute`, or lists a reviewer in `agents:`. In VS Code Local, the full-stack route needs `chat.subagents.allowInvocationsFromSubagents`. See `docs/2026-12-orchestrator-and-standards-currency.md`.
+
+### Changed
+
+- **`angular-developer` re-vendored and Angular v22.2/v22.3 guidance added** (all plugins 1.17.0). The upstream pin moves from `f0c2fbd` to `a121d0d7` and adds `references/error-boundary.md`. Version-gated additions: `@boundary`/`@error` template error boundaries and route `resources:` with `withRouterResources()` (v22.2+, developer preview), and `withErrorBoundaries()` with an eager `errorComponent` (v22.3+). `@ngrx/signals` 22.0.1 docs checked current; no change.
+- **.NET 11 and C# 15 guidance, version-gated; .NET 10 LTS stays the default** (all plugins 1.17.0). `csharp-standards` ("C# 14/15") adds the C# 15 features and `closed` bases with `sealed` leaves. `aspnet-rest-apis` notes the OpenAPI 3.2 default (`OpenApiVersion = OpenApi3_1` as the workaround). `ef-core` gains an "EF Core 11 (net11.0 only)" section. `csharp-xunit`, `azure-functions-csharp`, `blazor-wasm`, and `csharp-mcp-server` cover the .NET 11 SDK, runtime, and templates.
+
+### Fixed
+
+- **Route-level `providers` do not end a store's lifetime with the route** (all plugins 1.17.0). The router never destroys route injectors unless `provideRouter(..., withAutoCleanupInjectors())` (stable in v22.2) is on. `angular-standards`, `angular-ui-architecture`, and `ngrx-signal-store` now say so, and both Angular reviewers flag a route-scoped store without it on v22.2+.
+- **`andes-scaffold` no longer takes its target framework from the installed SDK** (all plugins 1.17.0). A machine with only the .NET 11 SDK produced `net11.0`. It now asks for the TFM (default `net10.0`), passes `--framework` to every `dotnet new`, sets `<TargetFramework>` in `Directory.Build.props`, and keeps EF Core and ASP.NET Core packages on that major.
+- **`ValidationEndpointFilter` returns early on a failed binding** (all plugins 1.17.0). Endpoint filters run after binding failures with arguments partly bound, so the filter now returns when `Response.StatusCode >= 400`.
+
 ## [1.16.1] - 2026-11-17
 
 ### Removed

@@ -27,6 +27,7 @@ Ask everything in one message and show the defaults:
    - `<Root>`, the solution prefix. By default, derive it from the name: `andes` → `Andes`, `contoso-shop` → `Contoso.Shop`.
    - `<Prefix>`, the one product word on infrastructure DI methods and the DbContext. By default, use the PascalCase name: `Andes` → `AddAndes…`, `AndesDbContext`.
    - The store. Default: `Sql` (SQL Server).
+   - The target framework. Default: `net10.0`, the LTS. Offer `net11.0` (STS) only when the user asks for it; never take the TFM from whichever SDK happens to be installed.
 4. **ui only:** the design system. Default: Bootstrap 5.3 + ng-bootstrap. The other choice is none.
 
 ## 2. Check before writing anything
@@ -34,7 +35,7 @@ Ask everything in one message and show the defaults:
 Work from `git rev-parse --show-toplevel`. Stop and report if any of these fails:
 
 - `<name>-api/` or `<name>-ui/` already exists and is not empty.
-- **api:** `dotnet --version` reports a .NET 10 SDK or later, and the `dotnet-api-architecture` skill is available. If the skill is missing, the `andes-dotnet` plugin is not installed: say so, skip the api, and name the install command.
+- **api:** `dotnet --version` reports a .NET 10 SDK or later (a .NET 11 SDK for `net11.0`), `dotnet --list-runtimes` lists `Microsoft.AspNetCore.App` for the chosen TFM's major version so the app and its tests can run, and the `dotnet-api-architecture` skill is available. If the skill is missing, the `andes-dotnet` plugin is not installed: say so, skip the api, and name the install command.
 - **ui:** `node --version` and `npx --version` work, and the `angular-ui-architecture` skill is available. If the skill is missing, the `andes-angular` plugin is not installed: say so and skip the ui.
 
 ## 3. Scaffold
