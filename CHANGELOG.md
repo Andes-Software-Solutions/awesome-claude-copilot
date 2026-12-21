@@ -11,6 +11,8 @@ moves `[Unreleased]` under a version heading, tags, and publishes the GitHub Rel
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-21
+
 ### Added
 
 - **`andes-orchestrator` agent in `andes-core` (Copilot only)** (all plugins 1.17.0). Start a session with `/agent andes-orchestrator`: it plans through `andes-planner-expert`, stops for your approval, dispatches the plan's implementer (C#, janitor, Angular, full-stack, or the writer), then checks the review verdict, the docs, and the build and tests. It never runs reviewers itself (the implementer's loop owns both review rounds) and reports a change without a verdict as unreviewed, naming the reviewer for you to run. It passes each agent a short project-context packet, because Copilot CLI subagents do not inherit `AGENTS.md`. It delegates only (no `edit`, `execute`, or `web`) and runs Claude Opus 5.5 at `high`, which adds one Opus hop and more AI Credits per run than starting an implementer directly. Routes it cannot dispatch (Terraform, uninstalled plugins) stop with the agent to run. New audit rule `agents/orchestrator-scope` fails if it is granted `edit` or `execute`, or lists a reviewer in `agents:`. In VS Code Local, the full-stack route needs `chat.subagents.allowInvocationsFromSubagents`. See `docs/2026-12-orchestrator-and-standards-currency.md`.
@@ -285,7 +287,8 @@ moves `[Unreleased]` under a version heading, tags, and publishes the GitHub Rel
 - One-word body drift between `.claude/rules/blazor-wasm.md` and its Copilot twin ("Durable cross-device" vs "Durable, cross-device"), found by the new repo audit on its first run — along with the GitHub Actions Reviewer model-parity gap, now recorded as a deliberate override.
 - The Copilot `ngrx-signals-sync` prompt now mirrors refreshed skill files back into `.claude/skills/`, so a Copilot-run sync no longer silently desyncs the two harnesses. Also corrected the C# Expert's test-naming guidance to the repo's `MethodName_Scenario_ExpectedBehavior` standard and removed 11 duplicate tool entries from the C#/.NET Janitor agent frontmatter.
 
-[Unreleased]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.16.1...HEAD
+[Unreleased]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.17.0...HEAD
+[1.17.0]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.16.1...v1.17.0
 [1.16.1]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.14.0...v1.16.0
 [1.14.0]: https://github.com/Andes-Software-Solutions/awesome-claude-copilot/compare/v1.13.0...v1.14.0
