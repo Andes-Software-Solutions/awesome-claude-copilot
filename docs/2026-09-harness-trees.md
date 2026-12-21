@@ -4,6 +4,7 @@
 **Date**: 2026-09-29
 **Deciders**: Rodrigo Rojas
 **Amends**: [2026-09-plugin-architecture.md](2026-09-plugin-architecture.md) §1 (the layout) and [2026-09-notification-and-link-hooks.md](2026-09-notification-and-link-hooks.md) D2 (the hook folder names). It carries out the fallback ADR-001 kept for this case.
+**Extended by**: [2026-12-codex-harness.md](2026-12-codex-harness.md) (ADR-004), which adds a third tree for OpenAI Codex.
 
 The manifests, `AGENTS.md`, and `scripts/repo-audit.mjs` are the source of truth. If a value here disagrees with a file, trust the file.
 

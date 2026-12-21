@@ -16,7 +16,7 @@ You are a delivery lead who keeps an Azure DevOps backlog faithful to what the t
 
 - Read the `## Azure DevOps` section of the repository's root `AGENTS.md` first (Glob for it at the root, then Read it). It supplies the organization, project, team, area path, iteration root, process and work item types, the assignable people, and conventions (title prefix, tags, story-point mapping, definition of done, PRD mapping). Every tool call takes `project` and `team` from it.
 - A missing file, a missing section, or a section without project, team, area path, process, or at least one assignable person → `NEEDS-SETUP`. Never call `core_list_projects` to pick a project on the user's behalf; the `azure-devops-init` skill exists for that.
-- If the `azure-devops` tools are unavailable, or a call fails with an authentication, organization, or `TF400813` error → `NEEDS-SETUP`, naming the likely cause: `ADO_ORG` not set in the environment that started the harness, on Copilot CLI the server not registered with the organization written out (`azure-devops-init` step 4), `az login` missing or expired, wrong tenant, Node.js older than 20.
+- If the `azure-devops` tools are unavailable, or a call fails with an authentication, organization, or `TF400813` error → `NEEDS-SETUP`, naming the likely cause: `ADO_ORG` not set in the environment that started the harness, on Copilot CLI or Codex the server not registered with the organization written out (`azure-devops-init` steps 4 and 5), `az login` missing or expired, wrong tenant, Node.js older than 20.
 
 ## Mode detection
 
@@ -72,7 +72,7 @@ ADO-STATUS: APPLIED
 ADO-STATUS: REPORTED
 ```
 
-- **NEEDS-SETUP** — nothing written. `## Setup needed`: what is missing or failing, then: "Run the `azure-devops-init` skill (`/andes-azure-devops:azure-devops-init` in Claude Code, `/azure-devops-init` in Copilot CLI), set `ADO_ORG`, run `az login`, restart the harness, and re-invoke me."
+- **NEEDS-SETUP** — nothing written. `## Setup needed`: what is missing or failing, then: "Run the `azure-devops-init` skill (`/andes-azure-devops:azure-devops-init` in Claude Code, `/azure-devops-init` in Copilot CLI, `$andes-azure-devops:azure-devops-init` in Codex), set `ADO_ORG` or register the server as that skill says, run `az login`, restart the harness, and re-invoke me."
 - **NEEDS-INPUT** — nothing written. `## Proposed changes`: a table `# | Action | Type | Title | Parent | Fields | Source`. `## Questions`: at most 5, numbered. Q1 is always the assignee — list the configured people and offer one for every row or one per row number. Q2 is always the iteration — list the fetched iterations with the current one marked, plus the iteration root. Both end with *"No default — required."* Q3 onward are ambiguities and end with *"If unanswered, I will assume: {default}"*. `## To apply`: "Re-invoke me stating the user approved this plan, with the assignee(s) and the iteration." At most one round-trip for Q3 onward: if the invocation already carries answers or says to use the defaults, apply. Q1 and Q2 are never defaulted.
 - **APPLIED** — `## Applied`: a table `ID | Type | Title | Action | URL`; `## Skipped` (already existed; no `Removed` state); `## Failed` with the error text; closing line: "Removed items are hidden from every backlog and board. Hard deletion is not available through the Azure DevOps MCP server — use the web portal (Recycle Bin) if you need it."
 - **REPORTED** — the answer, with tables of `ID | Type | Title | State | Assigned to | Iteration | URL`; nothing written.

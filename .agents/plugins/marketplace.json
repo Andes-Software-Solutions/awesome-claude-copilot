@@ -1,0 +1,92 @@
+{
+  "name": "andes",
+  "interface": {
+    "displayName": "Andes"
+  },
+  "plugins": [
+    {
+      "name": "andes-core",
+      "source": {
+        "source": "local",
+        "path": "./codex/andes-core"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "andes-dotnet",
+      "source": {
+        "source": "local",
+        "path": "./codex/andes-dotnet"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "andes-dotnet-wasm",
+      "source": {
+        "source": "local",
+        "path": "./codex/andes-dotnet-wasm"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "andes-angular",
+      "source": {
+        "source": "local",
+        "path": "./codex/andes-angular"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "andes-github",
+      "source": {
+        "source": "local",
+        "path": "./codex/andes-github"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "andes-terraform",
+      "source": {
+        "source": "local",
+        "path": "./codex/andes-terraform"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "andes-azure-devops",
+      "source": {
+        "source": "local",
+        "path": "./codex/andes-azure-devops"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

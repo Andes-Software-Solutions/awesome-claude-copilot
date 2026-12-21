@@ -5,9 +5,11 @@ on:
     paths:
       - "claude/**"
       - "copilot/**"
+      - "codex/**"
       - "scripts/**"
       - ".claude-plugin/**"
       - ".github/plugin/**"
+      - ".agents/plugins/**"
       - ".claude/**"
       # plugins/, marketplace.json, and .plugin/ must not exist; they stay listed so a PR that
       # recreates them runs the audit (isolation/legacy-tree, isolation/root-marketplace) before merge.
@@ -78,6 +80,27 @@ jobs:
           done
           exit "$rc"
 
-      - name: Test hook scripts
+      - name: Test scripts
         if: ${{ !cancelled() }}
         run: node scripts/tests/run.mjs
+
+      # Codex has no manifest validator. Installing every plugin and its agents, then rendering the
+      # model's input, proves that Codex loads them. None of these commands needs a sign-in.
+      - name: Install the Codex plugins and agents
+        if: ${{ !cancelled() }}
+        run: |
+          npm install --global --no-fund --no-audit @openai/codex@0.179.0
+          export CODEX_HOME="$RUNNER_TEMP/codex-home"
+          mkdir -p "$CODEX_HOME"
+          codex plugin marketplace add .
+          for plugin in codex/*/; do
+            codex plugin add "$(basename "$plugin")@andes"
+          done
+          node "$CODEX_HOME"/plugins/cache/andes/andes-core/*/skills/andes-init/scripts/install-codex-agents.mjs
+          codex debug prompt-input "smoke test" > "$RUNNER_TEMP/codex-prompt.json"
+          rc=0
+          for file in codex/*/agents/*.toml; do
+            agent="$(basename "$file" .toml)"
+            grep -q "$agent: {" "$RUNNER_TEMP/codex-prompt.json" || { echo "::error file=$file::Codex did not load agent '$agent'"; rc=1; }
+          done
+          exit "$rc"

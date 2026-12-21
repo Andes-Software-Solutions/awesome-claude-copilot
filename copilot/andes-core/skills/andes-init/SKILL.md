@@ -1,11 +1,11 @@
 ---
 name: andes-init
-description: "Install or refresh the shared Andes standards in this repository: writes the managed block in the root AGENTS.md (read by Claude Code and GitHub Copilot), scaffolds the project's own sections on first install, wires CLAUDE.md and .github/copilot-instructions.md to it, and offers opt-in settings and cleanup of old drop-in copies. Run on request only."
+description: "Install or refresh the shared Andes standards in this repository: writes the managed block in the root AGENTS.md (read by Claude Code, GitHub Copilot, and Codex), scaffolds the project's own sections on first install, wires CLAUDE.md and .github/copilot-instructions.md to it, installs the Andes agents on Codex, and offers opt-in settings and cleanup of old drop-in copies. Run on request only."
 ---
 
 # andes-init
 
-Run only when the user asked for `andes-init` (for example `/andes-core:andes-init` in Claude Code or `/andes-init` in Copilot CLI). Never start it on your own.
+Run only when the user asked for `andes-init` (for example `/andes-core:andes-init` in Claude Code, `/andes-init` in Copilot CLI, or `$andes-core:andes-init` in Codex). Never start it on your own.
 
 Installs the Andes always-on standards into the current repository and keeps them current. Safe to re-run: a second run with nothing new changes nothing.
 
@@ -22,18 +22,19 @@ Read the template. Then, in the repo root:
 
 ## 2. CLAUDE.md and .github/copilot-instructions.md
 
-Both files are a one-line `@AGENTS.md` import, so project-specific text lives in `AGENTS.md` after the andes markers, where both harnesses read it.
+Both files are a one-line `@AGENTS.md` import, so project-specific text lives in `AGENTS.md` after the andes markers, where every harness reads it.
 
-Claude Code reads `AGENTS.md` natively only when no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` exists — one personal `CLAUDE.local.md` silently turns it off. An `@AGENTS.md` import is immune to that and never loads the file twice. Copilot CLI resolves the same `@` import in `.github/copilot-instructions.md` and drops duplicate copies of identical instructions.
+Claude Code reads `AGENTS.md` natively only when no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` exists — one personal `CLAUDE.local.md` silently turns it off. An `@AGENTS.md` import is immune to that and never loads the file twice. Copilot CLI resolves the same `@` import in `.github/copilot-instructions.md` and drops duplicate copies of identical instructions. Codex reads `AGENTS.md` itself and needs no import file.
 
 - If `CLAUDE.md` or `.claude/CLAUDE.md` exists and neither contains a line that is exactly `@AGENTS.md`, add that line at the top of the one that exists (root first).
 - If neither exists, create `CLAUDE.md` containing exactly `@AGENTS.md`.
 - If `.github/copilot-instructions.md` is missing, create it containing exactly `@AGENTS.md`.
 - If it exists without a line that is exactly `@AGENTS.md`, add that line at the top and keep the rest. If anything else remains in the file, offer to move it into `AGENTS.md` after `<!-- andes:end -->`, so Claude Code sees it too, leaving the file as exactly `@AGENTS.md`. Move only on a yes, and never delete the file.
+- If an `AGENTS.override.md` sits next to `AGENTS.md`, tell the user that Codex reads it instead of `AGENTS.md`, so the standards never load there. If `AGENTS.md` is over 30,000 bytes, warn that Codex reads only the first 32 KiB of project instructions unless `project_doc_max_bytes` is raised in its `config.toml`. Change neither file.
 
 ## 3. Detect the stacks
 
-From `git ls-files`: `*.csproj` / `*.sln` / `*.slnx` → `andes-dotnet`; `*.razor` → `andes-dotnet-wasm`; `angular.json` → `andes-angular`; `*.tf` → `andes-terraform`; `.github/workflows/*` → `andes-github`; `azure-pipelines.yml` or an existing `## Azure DevOps` section in `AGENTS.md` → `andes-azure-devops` (a hint only — Azure Pipelines does not imply Azure Boards). `andes-core` is always included. Report which plugins match and which of them are not installed. `andes-documents` ships for Copilot only, because Claude Code has built-in document skills, and it has no file signal. In Copilot, list it as optional (Andes-branded Word, Excel, PowerPoint, and PDF files and the `andes-document-designer` agent; needs Python 3.9+, and Node.js 18+ for Word and PowerPoint), never as matched. In Claude Code, never list it.
+From `git ls-files`: `*.csproj` / `*.sln` / `*.slnx` → `andes-dotnet`; `*.razor` → `andes-dotnet-wasm`; `angular.json` → `andes-angular`; `*.tf` → `andes-terraform`; `.github/workflows/*` → `andes-github`; `azure-pipelines.yml` or an existing `## Azure DevOps` section in `AGENTS.md` → `andes-azure-devops` (a hint only — Azure Pipelines does not imply Azure Boards). `andes-core` is always included. Report which plugins match and which of them are not installed. Codex does not install a plugin's dependencies: every plugin needs `andes-core`, and `andes-dotnet-wasm` also needs `andes-dotnet`. `andes-documents` ships for Copilot only and has no file signal. In Copilot, list it as optional (Andes-branded Word, Excel, PowerPoint, and PDF files and the `andes-document-designer` agent; needs Python 3.9+, and Node.js 18+ for Word and PowerPoint), never as matched. In Claude Code and Codex, never list it.
 
 ## 4. Opt-in settings
 
@@ -60,6 +61,16 @@ Earlier versions of these standards were copied into repositories. Look for, and
 
 These load the same guidance twice or contradict the plugins. Offer to delete them as one batch; delete only on a yes.
 
-## 6. Report
+## 6. Codex agents
 
-End with a short list: files created or changed (name the placeholder sections if you scaffolded them), whether `.github/copilot-instructions.md` was created, given the import, or still holds project text, settings applied or declined, whether `docs/plans/` (and `docs/generated/`, with `andes-documents`) is git-ignored, leftovers kept, and plugins still to install (`/plugin install <name>@andes` in Claude Code; `copilot plugin install <name>@andes` in Copilot CLI).
+Only when running in Codex. A Codex plugin cannot register agents, so the agents that `AGENTS.md` names are copied from the installed Andes plugins into the user's own agents folder (`$CODEX_HOME/agents`, by default `~/.codex/agents`), where they serve every repository.
+
+1. Run `scripts/install-codex-agents.mjs --check` from this skill's own directory with `node` (Node.js 18 or later). It writes nothing. Exit 0 means the agents are current: say so and go to the report. Exit 10 means changes are pending. On any other exit code, show the output and go to the report; never copy the files by hand.
+2. Show the pending list and ask. On a yes, run the script again without `--check`. The folder is outside the workspace, so Codex asks the user to approve the command.
+3. Tell the user to start a new Codex session, because agents load at startup, and to run `andes-init` again after installing, updating, or removing an Andes plugin.
+
+A `keep` line is a file of the same name that Andes did not write. The script never changes it, and Codex uses it in place of the Andes agent until the user renames it.
+
+## 7. Report
+
+End with a short list: files created or changed (name the placeholder sections if you scaffolded them), whether `.github/copilot-instructions.md` was created, given the import, or still holds project text, settings applied or declined, whether `docs/plans/` (and `docs/generated/`, with `andes-documents`) is git-ignored, leftovers kept, on Codex the agents installed, updated, removed, or kept, and plugins still to install (`/plugin install <name>@andes` in Claude Code; `copilot plugin install <name>@andes` in Copilot CLI; `codex plugin add <name>@andes` in Codex).

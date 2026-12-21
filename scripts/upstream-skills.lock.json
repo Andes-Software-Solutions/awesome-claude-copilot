@@ -9,7 +9,8 @@
       "andes": {
         "paths": [
           "claude/andes-angular/skills/angular-developer",
-          "copilot/andes-angular/skills/angular-developer"
+          "copilot/andes-angular/skills/angular-developer",
+          "codex/andes-angular/skills/angular-developer"
         ],
         "treeSha256": "dea36e2ea311fa38b774a1247f49d283af5f93bff443a9ec013dcb118bbcdaa3",
         "note": "Vendored byte-for-byte from angular/skills; repo-audit fails if this folder is edited locally."
