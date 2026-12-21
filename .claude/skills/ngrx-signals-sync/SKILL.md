@@ -60,7 +60,7 @@ node claude/andes-angular/skills/ngrx-signal-store/scripts/check-updates.mjs --p
 
 This rewrites the shas, the version, and `pinnedAt` from live upstream. Do not hand-edit shas — the script is there so that no one has to transcribe seventeen hex strings correctly.
 
-Then mirror the skill into the Copilot tree, because each harness loads its own copy and the audit fails while they differ (`mirror/drift`):
+Then mirror the skill into the Copilot and Codex trees, because each harness loads its own copy and the audit fails while they differ (`mirror/drift`):
 
 ```bash
 node scripts/sync-shared.mjs --plugin=andes-angular
@@ -68,7 +68,7 @@ node scripts/sync-shared.mjs --plugin=andes-angular
 
 ## 5. Bump the plugin version
 
-Installed copies of `andes-angular` are cached by version, so an edited skill reaches no one until the version moves. All plugins share one version, so bump the patch number of `version` in **both** manifests of **every** plugin (`claude/<name>/.claude-plugin/plugin.json` and `copilot/<name>/plugin.json`), not only `andes-angular`.
+Installed copies of `andes-angular` are cached by version, so an edited skill reaches no one until the version moves. All plugins share one version, so bump the patch number of `version` in **every** manifest of **every** plugin (`claude/<name>/.claude-plugin/plugin.json`, `copilot/<name>/plugin.json`, and `codex/<name>/plugin.json`), not only `andes-angular`.
 
 ## 6. Report, and leave the diff for review
 

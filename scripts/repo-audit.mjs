@@ -4,11 +4,13 @@
 // Every plugin exists once per harness, except the COPILOT_ONLY ones. `claude/<name>/` holds what Claude Code reads:
 // `.claude-plugin/plugin.json`, `.mcp.json`, `agents/`, and `hooks/hooks.json`. `copilot/<name>/`
 // holds what Copilot reads: the Agent Plugins 1.0 root `plugin.json`, `mcp.json`, and
-// `com.github.copilot/{agents,hooks}/`. `skills/` and `scripts/` are mirrored into both, because
-// VS Code hands one plugin folder to several harnesses and each reads the manifest it understands.
-// This script verifies that neither tree holds the other's files, that the mirrors match, that
-// agents follow the naming/review/MCP contracts, that the shared AGENTS.md block matches the
-// template `andes-init` installs, that the .NET testing policy has not regressed, and that no
+// `com.github.copilot/{agents,hooks}/`. `codex/<name>/` holds what Codex reads: the same root
+// `plugin.json` and `mcp.json`, plus `agents/*.toml`, generated from the Claude agents and installed
+// by `andes-init`. `skills/` is mirrored into every tree and `scripts/` into the two that ship hooks,
+// because VS Code hands one plugin folder to several harnesses and each reads the manifest it understands.
+// This script verifies that no tree holds another's files, that the mirrors and the generated agents
+// match, that agents follow the naming/review/MCP contracts, that the shared AGENTS.md block matches
+// the template `andes-init` installs, that the .NET testing policy has not regressed, and that no
 // Markdown file has a broken local link.
 //
 //   node scripts/repo-audit.mjs                     human-readable report
@@ -30,6 +32,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { compareCodexAgents } from './build-codex-agents.mjs';
 import { COPILOT_ONLY, MIRRORED, TREES, compareMirrors } from './sync-shared.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +46,7 @@ const OFFICE_SKILLS = ['andes-documents/andes-docx', 'andes-documents/andes-xlsx
 const DOCUMENT_SKILLS = [...OFFICE_SKILLS, 'andes-documents/andes-pdf'];
 
 const CONFIG = {
-  // One tree per harness, plus the folders mirrored into both; owned by the sync helper.
+  // One tree per harness, and the mirrored folders each one carries; owned by the sync helper.
   trees: TREES,
   mirrored: MIRRORED,
   // The pre-split location; it must stay gone, and --base reads old versions from it.
@@ -51,16 +54,22 @@ const CONFIG = {
   namePattern: /^andes-[a-z0-9]+(-[a-z0-9]+)*$/,
   marketplaceName: 'andes',
   // Copilot CLI and VS Code take the first marketplace file they find, and .github/plugin/ comes
-  // before .claude-plugin/ in that order. Claude Code reads only its own.
-  marketplaces: { claude: '.claude-plugin/marketplace.json', copilot: '.github/plugin/marketplace.json' },
+  // before .claude-plugin/ in that order. Claude Code reads only its own. Codex reads .agents/plugins/
+  // first and falls back to .claude-plugin/; Copilot never looks in .agents/plugins/.
+  marketplaces: { claude: '.claude-plugin/marketplace.json', copilot: '.github/plugin/marketplace.json', codex: '.agents/plugins/marketplace.json' },
+  // OpenAI's plugin docs require both policies and a category on every entry.
+  codexMarketplacePolicy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' },
   // Both come before .github/plugin/ in Copilot's lookup order and would shadow the Copilot marketplace.
   forbiddenMarketplaces: ['marketplace.json', '.plugin/marketplace.json'],
-  // Everything a plugin root may hold. Any other entry is either the other harness's file or a
+  // Everything a plugin root may hold. Any other entry is either another harness's file or a
   // default folder a harness would auto-load.
   treeEntries: {
     claude: ['.claude-plugin', '.mcp.json', 'agents', 'hooks', 'skills', 'scripts'],
     copilot: ['plugin.json', 'mcp.json', 'com.github.copilot', 'skills', 'scripts'],
+    codex: ['plugin.json', 'mcp.json', 'agents', 'skills'],
   },
+  // What a Codex manifest carries beyond its Copilot twin, keyed by plugin.
+  codexExtensions: { 'andes-core': { 'com.openai': { onboardingSkill: './skills/andes-init/SKILL.md' } } },
   copilotNamespaceEntries: ['agents', 'hooks'],
   // The template andes-init writes into consumer repos; the root AGENTS.md must embed it verbatim.
   agentsTemplate: 'claude/andes-core/skills/andes-init/assets/agents-block.md',
@@ -71,6 +80,7 @@ const CONFIG = {
   agentBodyBudget: 12000,
   agentDescriptionBudget: 550,
   claudeAgentsDir: 'agents',
+  codexAgentsDir: 'agents',
   copilotAgentsDir: 'com.github.copilot/agents',
   // Claude Code finds agents/ and hooks/hooks.json by default. `agents` would replace that scan,
   // and `hooks` and `mcpServers` merge with the default file and register its entries twice.
@@ -358,20 +368,24 @@ function section(body, heading) {
 
 const C = (name) => `${CONFIG.trees.claude}/${name}`;
 const G = (name) => `${CONFIG.trees.copilot}/${name}`;
-const plugins = [...new Set([...dirs(CONFIG.trees.claude), ...dirs(CONFIG.trees.copilot)])].sort();
+const X = (name) => `${CONFIG.trees.codex}/${name}`;
+const plugins = [...new Set(Object.values(CONFIG.trees).flatMap(dirs))].sort();
 const copilotOnly = (p) => COPILOT_ONLY.includes(p);
 // The tree that holds a plugin's editable skills: claude/, or copilot/ for a Copilot-only plugin.
 const src = (p) => (copilotOnly(p) ? G(p) : C(p));
-const manifestsOf = (p) => [...(copilotOnly(p) ? [] : [`${C(p)}/.claude-plugin/plugin.json`]), `${G(p)}/plugin.json`];
+const manifestsOf = (p) => (copilotOnly(p) ? [`${G(p)}/plugin.json`] : [`${C(p)}/.claude-plugin/plugin.json`, `${G(p)}/plugin.json`, `${X(p)}/plugin.json`]);
 const entriesOf = (rel) => (isDir(rel) ? readdirSync(join(ROOT, rel), { withFileTypes: true }) : []);
 
-// The Copilot copies of mirrored folders are identical to the Claude ones (mirror/*), so content
+// The Copilot and Codex copies of mirrored folders are identical to the Claude ones (mirror/*), so content
 // checks read each shared file once. Copilot-only plugins have no mirror, so their files are read in place.
-const mirrorCopy = new RegExp(`^${CONFIG.trees.copilot}/(?!(${COPILOT_ONLY.join('|')})/)[^/]+/(${CONFIG.mirrored.join('|')})/`);
+const mirrorTrees = Object.keys(CONFIG.trees).filter((t) => t !== 'claude');
+const mirrorCopy = new RegExp(mirrorTrees
+  .map((t) => `^${CONFIG.trees[t]}/(?!(${COPILOT_ONLY.join('|')})/)[^/]+/(${CONFIG.mirrored[t].join('|')})/`).join('|'));
 const pluginFiles = () => Object.values(CONFIG.trees).flatMap((t) => (isDir(t) ? walkFiles(t) : [])).filter((f) => !mirrorCopy.test(f));
 const stats = {
   plugins: plugins.length, skills: 0, claudeAgents: 0, copilotAgents: 0, agentTwins: 0,
-  mirroredFiles: plugins.flatMap((p) => CONFIG.mirrored.flatMap((m) => (isDir(`${C(p)}/${m}`) ? walkFiles(`${C(p)}/${m}`) : []))).length,
+  codexAgents: plugins.flatMap((p) => files(`${X(p)}/${CONFIG.codexAgentsDir}`, '.toml')).length,
+  mirroredFiles: plugins.flatMap((p) => CONFIG.mirrored.claude.flatMap((m) => (isDir(`${C(p)}/${m}`) ? walkFiles(`${C(p)}/${m}`) : []))).length,
 };
 
 // Collected once; several checks read the agent inventory.
@@ -394,11 +408,12 @@ if (runs('manifests')) {
   for (const p of plugins) {
     const cPath = `${C(p)}/.claude-plugin/plugin.json`;
     const gPath = `${G(p)}/plugin.json`;
+    const xPath = `${X(p)}/plugin.json`;
     if (!CONFIG.namePattern.test(p)) {
-      add('manifests', 'name-pattern', 'error', `Plugin folder '${p}' does not match ${CONFIG.namePattern}`, [C(p), G(p)].filter(isDir));
+      add('manifests', 'name-pattern', 'error', `Plugin folder '${p}' does not match ${CONFIG.namePattern}`, [C(p), G(p), X(p)].filter(isDir));
     }
-    if (copilotOnly(p) && isDir(C(p))) {
-      add('manifests', 'copilot-only', 'error', `'${p}' is in COPILOT_ONLY (scripts/sync-shared.mjs) but exists under ${CONFIG.trees.claude}/`, [C(p)]);
+    for (const dir of copilotOnly(p) ? [C(p), X(p)].filter(isDir) : []) {
+      add('manifests', 'copilot-only', 'error', `'${p}' is in COPILOT_ONLY (scripts/sync-shared.mjs) but exists under ${dir.split('/')[0]}/`, [dir]);
     }
     const missing = manifestsOf(p).filter((x) => !exists(x));
     if (missing.length) {
@@ -407,8 +422,9 @@ if (runs('manifests')) {
     }
     const c = copilotOnly(p) ? undefined : readJson(cPath);
     const g = readJson(gPath);
+    const x = copilotOnly(p) ? undefined : readJson(xPath);
     seen.set(p, g.version);
-    for (const [label, m, path] of [['claude', c, cPath], ['copilot', g, gPath]].filter(([, m]) => m)) {
+    for (const [label, m, path] of [['claude', c, cPath], ['copilot', g, gPath], ['codex', x, xPath]].filter(([, m]) => m)) {
       if (m.name !== p) add('manifests', 'name-mismatch', 'error', `${label} manifest name '${m.name}' is not the folder name '${p}'`, [path]);
       if (!/^\d+\.\d+\.\d+$/.test(m.version ?? '')) add('manifests', 'semver', 'error', `${label} manifest version '${m.version}' is not x.y.z`, [path]);
     }
@@ -417,6 +433,22 @@ if (runs('manifests')) {
     }
     for (const k of c ? CONFIG.claudeManifestForbiddenFields : []) {
       if (k in c) add('manifests', 'claude-field', 'error', `Claude Code loads components from their default locations; remove '${k}'`, [cPath]);
+    }
+    // Copilot and Codex read the same manifest format, so one manifest is the other plus its extensions.
+    if (x) {
+      const { extensions, ...rest } = x;
+      const twin = (m) => JSON.stringify(Object.entries(m).sort(([a], [b]) => a.localeCompare(b, 'en')));
+      if (twin(rest) !== twin(g)) {
+        add('manifests', 'codex-drift', 'error', 'The Codex manifest differs from the Copilot one', [xPath, gPath], undefined, 'Copy every field except extensions from the Copilot manifest.');
+      }
+      const want = CONFIG.codexExtensions[p];
+      if (JSON.stringify(extensions) !== JSON.stringify(want)) {
+        add('manifests', 'codex-extensions', 'error', `Codex manifest extensions must be ${JSON.stringify(want) ?? 'absent'}`, [xPath], { extensions });
+      }
+      const onboarding = extensions?.['com.openai']?.onboardingSkill;
+      if (onboarding && !exists(`${X(p)}/${onboarding.replace(/^\.\//, '')}`)) {
+        add('manifests', 'codex-extensions', 'error', `onboardingSkill '${onboarding}' does not exist in the plugin`, [xPath]);
+      }
     }
     if (g.$schema !== CONFIG.agentPluginsSchema) {
       add('manifests', 'agent-plugins-schema', 'error', `Copilot manifest must declare $schema ${CONFIG.agentPluginsSchema} (VS Code and Copilot CLI then use Agent Plugins 1.0 semantics)`, [gPath]);
@@ -443,29 +475,39 @@ if (runs('manifests')) {
       add('manifests', 'marketplace-missing', 'error', `The ${tree} marketplace manifest is missing`, [file]);
       continue;
     }
-    const root = tree === 'claude' ? C : G;
-    const manifest = (p) => (tree === 'claude' ? `${C(p)}/.claude-plugin/plugin.json` : `${G(p)}/plugin.json`);
+    const root = { claude: C, copilot: G, codex: X }[tree];
+    const manifest = (p) => `${root(p)}/${tree === 'claude' ? '.claude-plugin/' : ''}plugin.json`;
     const m = readJson(file);
     const entries = m.plugins ?? [];
     listed[tree] = { file, owner: m.owner?.name, names: entries.map((e) => e.name).sort() };
     if (m.name !== CONFIG.marketplaceName) {
-      add('manifests', 'marketplace-name', 'error', `Marketplace name is '${m.name}'; both marketplaces must be '${CONFIG.marketplaceName}' so '<plugin>@${CONFIG.marketplaceName}' resolves on either harness`, [file]);
+      add('manifests', 'marketplace-name', 'error', `Marketplace name is '${m.name}'; every marketplace must be '${CONFIG.marketplaceName}' so '<plugin>@${CONFIG.marketplaceName}' resolves on each harness`, [file]);
     }
     for (const p of plugins.filter((x) => tree === 'copilot' || !copilotOnly(x))) {
       const hits = entries.filter((e) => e.name === p);
       if (hits.length !== 1) { add('manifests', 'marketplace-entry', 'error', `Marketplace lists '${p}' ${hits.length} times (expected once)`, [file]); continue; }
-      if (hits[0].source !== `./${root(p)}`) add('manifests', 'marketplace-source', 'error', `Marketplace source for '${p}' should be './${root(p)}'`, [file], { source: hits[0].source });
-      if (exists(manifest(p)) && hits[0].description !== readJson(manifest(p)).description) {
+      // A Codex entry wraps the path in an object and holds no description; Codex reads the manifest's.
+      const source = tree === 'codex' && hits[0].source?.source === 'local' ? hits[0].source.path : hits[0].source;
+      if (source !== `./${root(p)}`) add('manifests', 'marketplace-source', 'error', `Marketplace source for '${p}' should be './${root(p)}'`, [file], { source: hits[0].source });
+      if (tree === 'codex') {
+        if (JSON.stringify(hits[0].policy) !== JSON.stringify(CONFIG.codexMarketplacePolicy) || !hits[0].category) {
+          add('manifests', 'marketplace-policy', 'error', `Codex marketplace entry '${p}' needs policy ${JSON.stringify(CONFIG.codexMarketplacePolicy)} and a category`, [file], { policy: hits[0].policy, category: hits[0].category });
+        }
+      } else if (exists(manifest(p)) && hits[0].description !== readJson(manifest(p)).description) {
         add('manifests', 'marketplace-description', 'error', `Marketplace description for '${p}' differs from its manifest`, [file, manifest(p)]);
       }
       if ('version' in hits[0]) add('manifests', 'marketplace-entry-version', 'error', `Marketplace entry '${p}' carries a version; the manifest owns it`, [file]);
     }
     for (const e of entries) if (!isDir(root(e.name))) add('manifests', 'marketplace-ghost', 'error', `Marketplace lists '${e.name}' but '${root(e.name)}' does not exist`, [file]);
   }
+  if (listed.claude && listed.codex && JSON.stringify(listed.claude.names) !== JSON.stringify(listed.codex.names)) {
+    add('manifests', 'marketplace-parity', 'error', 'The Claude and Codex marketplaces list different plugins', [listed.claude.file, listed.codex.file],
+      { claude: listed.claude.names, codex: listed.codex.names });
+  }
   const sharedNames = listed.copilot?.names.filter((n) => !copilotOnly(n));
   if (listed.claude && listed.copilot
     && (JSON.stringify(listed.claude.names) !== JSON.stringify(sharedNames) || listed.claude.owner !== listed.copilot.owner)) {
-    add('manifests', 'marketplace-parity', 'error', 'The two marketplaces list different plugins or owners', [listed.claude.file, listed.copilot.file],
+    add('manifests', 'marketplace-parity', 'error', 'The Claude and Copilot marketplaces list different plugins or owners', [listed.claude.file, listed.copilot.file],
       { claude: listed.claude, copilot: listed.copilot });
   }
 
@@ -477,7 +519,7 @@ if (runs('manifests')) {
     const changed = git('diff', '--name-only', mergeBase, '--', ...Object.values(CONFIG.trees), CONFIG.legacyPluginsDir).split('\n').filter(Boolean);
     const versionAt = (path) => { try { return JSON.parse(git('show', `${mergeBase}:${path}`)).version; } catch { return undefined; } };
     for (const p of plugins) {
-      if (!changed.some((f) => [C(p), G(p), legacy(p)].some((r) => f.startsWith(`${r}/`)))) continue;
+      if (!changed.some((f) => [C(p), G(p), X(p), legacy(p)].some((r) => f.startsWith(`${r}/`)))) continue;
       // A base that predates the split holds the manifest under the legacy folder.
       const before = versionAt(manifestsOf(p)[0]) ?? versionAt(`${legacy(p)}/.claude-plugin/plugin.json`);
       if (before !== undefined && before === seen.get(p)) {
@@ -499,12 +541,13 @@ if (runs('isolation')) {
     if (exists(f)) add('isolation', 'root-marketplace', 'error', `Copilot reads '${f}' before ${CONFIG.marketplaces.copilot}, so it would replace the Copilot marketplace`, [f]);
   }
   for (const [tree, root] of Object.entries(CONFIG.trees)) {
-    const other = CONFIG.trees[tree === 'claude' ? 'copilot' : 'claude'];
     for (const e of entriesOf(root)) {
       if (!e.isDirectory()) add('isolation', 'tree-entry', 'error', `${root}/ holds plugin folders only`, [`${root}/${e.name}`]);
     }
     for (const p of dirs(root)) {
-      if (!isDir(`${other}/${p}`) && !copilotOnly(p)) add('isolation', 'tree-missing', 'error', `Plugin '${p}' exists under ${root}/ but not under ${other}/`, [`${root}/${p}`]);
+      for (const other of copilotOnly(p) ? [] : Object.values(CONFIG.trees).filter((t) => !isDir(`${t}/${p}`))) {
+        add('isolation', 'tree-missing', 'error', `Plugin '${p}' exists under ${root}/ but not under ${other}/`, [`${root}/${p}`]);
+      }
       for (const e of entriesOf(`${root}/${p}`)) {
         if (!CONFIG.treeEntries[tree].includes(e.name)) {
           add('isolation', 'unexpected-entry', 'error', `'${e.name}' does not belong in a ${tree} plugin`, [`${root}/${p}/${e.name}`],
@@ -518,6 +561,12 @@ if (runs('isolation')) {
     for (const e of entriesOf(`${C(p)}/${CONFIG.claudeAgentsDir}`)) {
       if (e.isDirectory() || !e.name.endsWith('.md') || e.name.endsWith('.agent.md')) {
         add('isolation', 'agent-file', 'error', 'A Claude agents/ folder holds only <name>.md agent files', [`${C(p)}/${CONFIG.claudeAgentsDir}/${e.name}`]);
+      }
+    }
+    // andes-init installs every .toml it finds here, so a stray file would reach users' agents folders.
+    for (const e of entriesOf(`${X(p)}/${CONFIG.codexAgentsDir}`)) {
+      if (e.isDirectory() || !e.name.endsWith('.toml')) {
+        add('isolation', 'agent-file', 'error', 'A Codex agents/ folder holds only generated <name>.toml files', [`${X(p)}/${CONFIG.codexAgentsDir}/${e.name}`]);
       }
     }
     for (const e of entriesOf(`${G(p)}/com.github.copilot`)) {
@@ -538,7 +587,7 @@ if (runs('isolation')) {
       { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\0').filter(Boolean);
     for (const row of rows) {
       const [meta, path] = row.split('\t');
-      if (meta.startsWith('120000')) add('isolation', 'symlink', 'error', 'Neither harness follows a link out of a plugin root; copy the file', [path]);
+      if (meta.startsWith('120000')) add('isolation', 'symlink', 'error', 'No harness follows a link out of a plugin root; copy the file', [path]);
     }
   } catch { /* Not a git checkout; links/no-git reports it. */ }
 }
@@ -547,11 +596,28 @@ if (runs('isolation')) {
 if (runs('mirror')) {
   for (const d of compareMirrors(ROOT)) {
     const hint = `Run node scripts/sync-shared.mjs --from=<the tree you edited> --plugin=${d.plugin}`;
-    if (d.kind === 'drift') add('mirror', 'drift', 'error', 'The two copies of a shared file differ', [d.source, d.dest], undefined, hint);
+    if (d.kind === 'drift') add('mirror', 'drift', 'error', 'Two copies of a shared file differ', [d.source, d.dest], undefined, hint);
     else {
-      const only = d.kind === 'missing' ? d.source : d.dest;
-      add('mirror', 'missing', 'error', `A shared file exists only under ${only.split('/')[0]}/`, [only], undefined, hint);
+      const [has, lacks] = d.kind === 'missing' ? [d.source, d.dest] : [d.dest, d.source];
+      add('mirror', 'missing', 'error', `A shared file exists under ${has.split('/')[0]}/ but not under ${lacks.split('/')[0]}/`, [has], undefined, hint);
     }
+  }
+}
+
+// --- codex-agents ------------------------------------------------------------
+// Codex agents are rendered from the Claude ones, so the content checks on the Claude agents cover them.
+if (runs('codex-agents')) {
+  for (const d of compareCodexAgents(ROOT)) {
+    if (d.kind === 'invalid') {
+      add('codex-agents', 'invalid', 'error', `Cannot render this agent for Codex: ${d.message}`, [d.source]);
+      continue;
+    }
+    const message = {
+      missing: 'Claude agent has no generated Codex agent',
+      drift: 'Codex agent differs from what its Claude agent renders to',
+      extra: 'Codex agent has no Claude agent',
+    }[d.kind];
+    add('codex-agents', d.kind, 'error', message, [d.source, d.dest].filter(Boolean), undefined, 'Edit the Claude agent, then run node scripts/sync-shared.mjs.');
   }
 }
 
@@ -868,7 +934,8 @@ if (runs('mcp')) {
     const path = `${C(p)}/.mcp.json`;
     const apPath = `${G(p)}/mcp.json`;
     if (!exists(path)) {
-      if (exists(apPath)) add('mcp', 'claude-missing', 'error', 'Plugin ships mcp.json (Agent Plugins, Copilot) but no .mcp.json (Claude Code)', [apPath]);
+      const orphans = [apPath, `${X(p)}/mcp.json`].filter(exists);
+      if (orphans.length) add('mcp', 'claude-missing', 'error', 'Plugin ships mcp.json (Copilot, Codex) but no .mcp.json (Claude Code)', orphans);
       continue;
     }
     if (!exists(apPath)) {
@@ -890,6 +957,12 @@ if (runs('mcp')) {
           : a.type === 'stdio' && c.command === a.command && JSON.stringify(c.args ?? []) === JSON.stringify(a.args ?? []));
         if (!same) add('mcp', 'harness-drift', 'error', `Server '${n}' differs between .mcp.json and mcp.json`, [path, apPath], { claude: c, copilot: a });
       }
+    }
+    // Copilot and Codex read the same Agent Plugins file.
+    const xPath = `${X(p)}/mcp.json`;
+    if (!exists(xPath)) add('mcp', 'codex-missing', 'error', 'Plugin ships .mcp.json (Claude Code) but no mcp.json for Codex', [path]);
+    else if (exists(apPath) && read(xPath) !== read(apPath)) {
+      add('mcp', 'codex-drift', 'error', 'The Codex mcp.json differs from the Copilot one', [xPath, apPath], undefined, 'Copy the Copilot file over the Codex one.');
     }
     for (const [name, s] of Object.entries(readJson(path).mcpServers ?? {})) {
       const argv = s.args ?? [];
@@ -1156,7 +1229,7 @@ if (runs('links')) {
 // --- report ------------------------------------------------------------------
 const errors = findings.filter((f) => f.severity === 'error');
 const warnings = findings.filter((f) => f.severity === 'warn');
-const checkNames = ['manifests', 'isolation', 'mirror', 'skills', 'harness-paths', 'agents', 'mcp', 'hooks', 'memory', 'testing-policy', 'csharp-policy', 'registry', 'changelog', 'links'];
+const checkNames = ['manifests', 'isolation', 'mirror', 'codex-agents', 'skills', 'harness-paths', 'agents', 'mcp', 'hooks', 'memory', 'testing-policy', 'csharp-policy', 'registry', 'changelog', 'links'];
 const report = {
   status: errors.length || (STRICT && warnings.length) ? 'findings' : 'clean',
   generatedAt: new Date().toISOString(),
@@ -1175,8 +1248,8 @@ const report = {
 const summaryLine =
   `Repo audit ${report.status === 'clean' ? 'clean' : 'found drift'}: ` +
   `${stats.plugins} plugins in ${Object.keys(CONFIG.trees).length} trees, ${stats.skills} skills (${stats.mirroredFiles} mirrored files), ` +
-  `${stats.claudeAgents} Claude + ${stats.copilotAgents} Copilot agents ` +
-  `(${stats.agentTwins} twins). ${errors.length} error(s), ${warnings.length} warning(s)` +
+  `${stats.claudeAgents} Claude + ${stats.copilotAgents} Copilot + ${stats.codexAgents} Codex agents ` +
+  `(${stats.agentTwins} Claude/Copilot twins). ${errors.length} error(s), ${warnings.length} warning(s)` +
   (warnings.length && !STRICT ? ' (warnings do not fail; use --strict to work them)' : '') + '.';
 
 if (JSON_OUT) {

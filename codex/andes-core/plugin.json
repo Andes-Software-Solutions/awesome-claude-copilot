@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "andes-core",
+  "version": "1.18.0",
+  "description": "Shared AGENTS.md standards (via andes-init), PRD generation, technical writing with CHANGELOG ownership, the Andes brand assets (logo files, palette, and placement rules), the Microsoft Learn and Context7 MCP servers, and a desktop-notification hook (Claude Code and Copilot only).",
+  "author": {
+    "name": "Rodrigo Rojas"
+  },
+  "homepage": "https://github.com/Andes-Software-Solutions/awesome-claude-copilot",
+  "repository": "https://github.com/Andes-Software-Solutions/awesome-claude-copilot",
+  "license": "MIT",
+  "keywords": [
+    "agents-md",
+    "prd",
+    "documentation",
+    "changelog",
+    "hooks",
+    "notifications"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/andes-init/SKILL.md"
+    }
+  }
+}

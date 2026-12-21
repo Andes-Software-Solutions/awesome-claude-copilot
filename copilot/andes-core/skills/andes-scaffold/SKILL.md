@@ -5,7 +5,7 @@ description: "Scaffold a new Andes project at the repository root: `<name>-api/`
 
 # andes-scaffold
 
-Run only when the user asks to scaffold, create, or start a new API and/or UI project (for example `/andes-core:andes-scaffold` in Claude Code or `/andes-scaffold` in Copilot CLI). Never start it on your own, and never run it over an existing project.
+Run only when the user asks to scaffold, create, or start a new API and/or UI project (for example `/andes-core:andes-scaffold` in Claude Code, `/andes-scaffold` in Copilot CLI, or `$andes-core:andes-scaffold` in Codex). Never start it on your own, and never run it over an existing project.
 
 The skill creates one folder per part at the repository root, named after the project:
 
