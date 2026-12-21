@@ -65,6 +65,7 @@ features/<feature> → core → shared
 | App-wide guard or matcher | `core/<topic>/<name>-guard.ts` (`core/auth/auth-guard.ts`) | Guards read app-wide state and route paths |
 | One feature's own guard (`canDeactivate`) | `features/<feature>/<name>-guard.ts` | Only its routes run it |
 | Route resolver | `features/<feature>/<name>-resolver.ts` | Only its routes run it |
+| Route `resources:` (v22.2+) | inline in the route definition (`<feature>.routes.ts`), calling the feature's `-data` service | The function runs in the route's injection context and reads its `ResourceContext` |
 | Interceptor | `core/<topic>/<name>-interceptor.ts` (`core/auth/`, `core/errors/`) | Registered once, in `app.config.ts` |
 | Service a component provides for its own subtree | `features/<feature>/<name>.ts`, `@Service({ autoProvided: false })` on v22+, a bare `@Injectable()` below | Its scope is that component's `providers:` |
 | `InjectionToken` with one owner | in the owner's file | A token exists for its consumer |
@@ -85,7 +86,7 @@ features/<feature> → core → shared
 
 - **`app.routes.ts` is the only eager route table** (lazy-loading rules: `angular-standards`). Guards and matchers come from `core/`. Eager exceptions beyond the landing page (a sign-in callback, the failure pages) are listed in the table, never implied.
 - **The initial graph is what `main.ts`, `app.*`, `core/**`, and the landing feature statically import.** Nothing under another feature may be imported from there. An optional initial-chunk gate (`references/enforcement.md`) fails the build when it happens.
-- **A route's `providers:` lists the stores and `provide*()` calls reached only from its chunk.** State that belongs to one feature is provided on that feature's route, not at the root, so its lifetime ends with the feature; a root-provided class only a lazy feature imports still lands in that feature's chunk, but its state outlives the screen.
+- **A route's `providers:` lists the stores and `provide*()` calls reached only from its chunk.** State that belongs to one feature is provided on that feature's route, not at the root, and `provideRouter` enables `withAutoCleanupInjectors()` (v22.2+) so its lifetime ends with the feature — without it the router never destroys a route injector; a root-provided class only a lazy feature imports still lands in that feature's chunk, but its state outlives the screen.
 - **A store's lifetime is decided by `providedIn` or `providers:`, never by its folder.** Compose the shared `with-*` features, and a reset feature that snapshots state at construction **last**, so no state-contributing feature after it survives the reset.
 - **Cross-store coordination goes through `core/events/`.** A component never subscribes to `Events`; the store does, in `withEventHandlers`.
 

@@ -1,6 +1,6 @@
 ---
 name: csharp-standards
-description: "Use when writing, editing, or reviewing any C# (.cs) code: C# 14 idioms, naming, the mandatory file layout (interface members, then Private methods / Public static methods / Logging regions), primary constructors, collection expressions, var, sealed, TimeProvider, LoggerMessage logging, nullability, credentials and security, and Minimal APIs + FluentValidation."
+description: "Use when writing, editing, or reviewing any C# (.cs) code: C# 14/15 idioms, naming, the mandatory file layout (interface members, then Private methods / Public static methods / Logging regions), primary constructors, collection expressions, var, sealed, TimeProvider, LoggerMessage logging, nullability, credentials and security, and Minimal APIs + FluentValidation."
 ---
 
 # C# Development
@@ -26,7 +26,7 @@ These apply to every new or changed file. Reviewers flag violations.
 
 - Web APIs are **Minimal APIs only** — no MVC controllers, no `[ApiController]`. Validation is **FluentValidation only** — no DataAnnotations, no `AddValidation()` (`aspnet-rest-apis`).
 - **Primary constructors** on every class that takes dependencies; capture each into a `private readonly` `_camelCase` field and use the field, not the parameter, in members.
-- **Collection expressions** for every collection literal: `[]`, `[1, 2, 3]`, `[.. first, .. second]` — never `new List<T>()`, `new T[] { }`, or `Array.Empty<T>()`.
+- **Collection expressions** for every collection literal: `[]`, `[1, 2, 3]`, `[.. first, .. second]` — never `new List<T>()`, `new T[] { }`, or `Array.Empty<T>()`. On C# 15 (`net11.0`), constructor arguments go in a leading `with(...)` element — `[with(capacity: n), .. items]`, `[with(StringComparer.OrdinalIgnoreCase), ..]` — rather than `new List<T>(n)` or `new HashSet<T>(comparer)`.
 - **`var`** for every local whose initializer has a type: `var service = new OrderService(...)`, not `OrderService service = new()`. Spell the type out only where the initializer has none — collection expressions (`List<int> ids = [1, 2];`), `default`, `null`, and lambdas.
 - **Logging through `[LoggerMessage]`** source-generated methods in the `Logging` region — never `_logger.LogInformation(...)` calls in method bodies.
 - **No repository layer.** Services inject the EF Core `DbContext` and query it; never an `I<Entity>Repository`, a generic `IRepository<T>`, or a unit-of-work wrapper (`dotnet-api-architecture`).
@@ -90,9 +90,9 @@ Exempt: `static` `[McpServerToolType]` classes (instance tool classes follow the
 
 ## Principles
 
-- Target the latest C# the TFM allows (C# 14 on .NET 10: extension members, the `field` accessor, implicit `Span<T>` conversions, `?.=`, `nameof` on unbound generics).
+- Target the latest C# the TFM allows (C# 14 on .NET 10: extension members, the `field` accessor, implicit `Span<T>` conversions, `?.=`, `nameof` on unbound generics; C# 15 on .NET 11: collection expression arguments, `union` types, `closed` hierarchies, extension indexers, labeled `break`/`continue` — [what's new](https://learn.microsoft.com/dotnet/csharp/whats-new/csharp-15)). The memory-safety rules need `preview`, so leave them off.
 - Honor `.editorconfig` ([references/editorconfig.md](references/editorconfig.md)). Prefer file-scoped namespaces, pattern matching, switch expressions, raw string literals, and `nameof(...)` over member-name literals.
-- Classes are `sealed` unless designed for inheritance. Least exposure: `private` > `internal` > `protected` > `public`. Don't add interfaces or abstractions unless they sit at an external boundary or enable testing; don't wrap existing abstractions.
+- Classes are `sealed` unless designed for inheritance; on C# 15 a fixed set of cases is a `closed` base (implicitly abstract, never `sealed`) with `sealed` leaves, since `closed` does not carry down the hierarchy. Least exposure: `private` > `internal` > `protected` > `public`. Don't add interfaces or abstractions unless they sit at an external boundary or enable testing; don't wrap existing abstractions.
 - Prefer records for DTOs. Keep user-facing strings in resource files.
 - Read time from an injected `TimeProvider` (registered as `TimeProvider.System`), never `DateTime.UtcNow` / `DateTimeOffset.UtcNow`, so tests can control it.
 - Builds treat warnings as errors (`<TreatWarningsAsErrors>`, `<AnalysisLevel>latest-recommended</AnalysisLevel>`) and pin versions centrally in `Directory.Packages.props`; keep an existing repo's settings and don't add suppressions to get green.

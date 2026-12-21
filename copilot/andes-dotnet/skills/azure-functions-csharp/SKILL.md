@@ -7,9 +7,9 @@ description: "Use when building or reviewing Azure Functions in C# (.NET isolate
 
 ## Model and host
 
-- **Isolated worker model only**, on .NET 10 (the current LTS). The in-process model's support ended on 10 November 2026: flag any `FunctionsStartup` / `IWebJobsStartup` / `Microsoft.NET.Sdk.Functions` project and migrate it per [Migrate .NET apps to the isolated worker model](https://learn.microsoft.com/azure/azure-functions/migrate-dotnet-to-isolated-model).
+- **Isolated worker model only**, on .NET 10 (the LTS default); .NET 11 is also GA on the isolated worker and Flex Consumption, so target `net11.0` only when the project asks for it ([supported versions](https://learn.microsoft.com/azure/azure-functions/functions-versions#languages)). The in-process model's support ended on 10 November 2026: flag any `FunctionsStartup` / `IWebJobsStartup` / `Microsoft.NET.Sdk.Functions` project and migrate it per [Migrate .NET apps to the isolated worker model](https://learn.microsoft.com/azure/azure-functions/migrate-dotnet-to-isolated-model).
 - Host setup in `Program.cs` with `FunctionsApplication.CreateBuilder(args)`; call `builder.ConfigureFunctionsWebApplication()` for ASP.NET Core HTTP integration.
-- Project SDK `<Project Sdk="Azure.Functions.Sdk/1.0.x">` (it replaces the `Microsoft.Azure.Functions.Worker.Sdk` package and sets `OutputType` / `AzureFunctionsVersion`; never reference both, AZFW0105), plus an explicit `Microsoft.Azure.Functions.Worker` and the `Microsoft.Azure.Functions.Worker.Extensions.*` packages.
+- Project SDK `<Project Sdk="Azure.Functions.Sdk/1.0.x">` (it replaces the `Microsoft.Azure.Functions.Worker.Sdk` package and sets `OutputType` / `AzureFunctionsVersion`; never reference both, AZFW0105; `net11.0` needs `Azure.Functions.Sdk` 1.0.1 or later), plus an explicit `Microsoft.Azure.Functions.Worker` and the `Microsoft.Azure.Functions.Worker.Extensions.*` packages.
 - `[Function("Name")]` methods stay thin: bind the input, call an injected service, return. Business logic lives in DI-registered services (`csharp-standards` layout, `[LoggerMessage]` logging, `csharp-async` rules); group functions into classes by domain concern, not by trigger type.
 - Inject `ILogger<T>` through the class's primary constructor, not as a function parameter.
 
@@ -38,7 +38,7 @@ Trigger-specific rules (HTTP authorization levels, Timer, Queue and Service Bus 
 
 ## Hosting and performance
 
-- **Flex Consumption** for event-driven and HTTP workloads (Linux Consumption does not run .NET 10); Premium or Dedicated only for needs Flex cannot meet. Flex deploys from its own storage container — never set `WEBSITE_RUN_FROM_PACKAGE` there; on other plans, run from a package.
+- **Flex Consumption** for event-driven and HTTP workloads (Linux Consumption does not run .NET 10 or later); Premium or Dedicated only for needs Flex cannot meet. Flex deploys from its own storage container — never set `WEBSITE_RUN_FROM_PACKAGE` there; on other plans, run from a package.
 - Keep startup cheap: no expensive work in constructors or `Program.cs` beyond registration.
 - Long or CPU-heavy work goes to Durable Functions or a queue-triggered function, never a background `Task` that outlives the invocation.
 - Process batches (`EventData[]`, `ServiceBusReceivedMessage[]`) in one invocation where the trigger supports it.

@@ -13,11 +13,12 @@ These rules target **standalone Blazor WebAssembly** apps (`blazorwasm` template
 - Standalone WASM has **no concept of render modes** — `@rendermode`, `InteractiveWebAssembly`, `InteractiveAuto`, prerendering, and `.Client` projects are Blazor Web App concerns. Never suggest them here.
 - Everything shipped to the browser is inspectable: **never put secrets, API keys, or private business logic in the app**. Sensitive work belongs behind a server API.
 - `.razor.cs` and service code follow `csharp-standards`.
+- On `net11.0`, `Microsoft.AspNetCore.Components.Gateway` replaces `Microsoft.AspNetCore.Components.WebAssembly.DevServer` as the host that serves the app; on upgrade, swap the package and remove `inspectUri` from every profile in `Properties/launchSettings.json` ([what's new](https://learn.microsoft.com/aspnet/core/release-notes/aspnetcore-11?view=aspnetcore-11.0)).
 
 ## Components and rendering performance
 
 - Prefer **primitive immutable parameter types** (`string`, `int`, `bool`, `DateTime`) so built-in change detection can skip child subtrees; for complex parameters, override `ShouldRender` with your own change tracking on hot components.
-- Use `Virtualize<TItem>` for long lists (`ItemsProvider` for remote data, tune `ItemSize`/`OverscanCount`); `QuickGrid` has virtualization built in.
+- Use `Virtualize<TItem>` for long lists (`ItemsProvider` for remote data, tune `ItemSize`/`OverscanCount`); `QuickGrid` has virtualization built in. On .NET 11, `Virtualize` measures items of different heights and `OverscanCount` defaults to 15 (was 3), so revisit an explicit value set for the old default.
 - Put `@key` **on the repeated element or component itself**, not on a wrapper — and only when preserving instances/element state matters; it has a small cost otherwise.
 - Avoid thousands of tiny component instances (~0.06 ms overhead each in WASM): inline repeated children or use reusable `RenderFragment` fields instead of dedicated components.
 - Event handlers trigger an automatic `StateHasChanged`; for handlers that don't change state, use the `EventUtil`/`IHandleEvent` pattern to suppress it (dispatch exceptions via `DispatchExceptionAsync` so error boundaries still see them).
@@ -52,6 +53,7 @@ These rules target **standalone Blazor WebAssembly** apps (`blazorwasm` template
 - WASM-only optimization: cast to `IJSInProcessRuntime` / `IJSInProcessObjectReference` for synchronous calls when the overhead of async round-trips matters.
 - For high-frequency interop, use source-generated `[JSImport]`/`[JSExport]` (`System.Runtime.InteropServices.JavaScript`); `IJSUnmarshalledRuntime` is obsolete. .NET 10 adds `InvokeConstructorAsync`, `GetValueAsync`/`SetValueAsync` for JS objects and properties.
 - Crossing the interop boundary per DOM property is slow and churns the GC — batch DOM work inside JS.
+- Call JS functions that return nothing with `InvokeVoidAsync`, never `InvokeAsync<object>` (analyzer BL0010 on .NET 11).
 
 ## Error handling and logging
 
@@ -59,6 +61,7 @@ These rules target **standalone Blazor WebAssembly** apps (`blazorwasm` template
 - Exceptions from timers/callbacks outside the lifecycle bypass boundaries — dispatch them with `ComponentBase.DispatchExceptionAsync`.
 - `ILogger<T>` works but writes to the **browser dev-tools console only**. Configure levels via `builder.Logging` or `wwwroot/appsettings.json` + `AddConfiguration`. For persisted telemetry, log to a backend API or the Application Insights JS SDK via interop — there is still no native WASM App Insights SDK.
 - Never log secrets or PII — client-side logs are fully visible to the user.
+- On .NET 11, environment variables also load into `IConfiguration`. They configure a deployment without a rebuild, but the app still runs in the browser, so they hold no secrets either.
 
 ## Performance, size, and startup
 

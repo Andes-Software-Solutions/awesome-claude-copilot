@@ -5,13 +5,13 @@
       "source": "angular/skills",
       "sourceType": "github",
       "skillPath": "angular-developer/SKILL.md",
-      "computedHash": "479e7c8d75cb017be85ae866c610830aae12f4e38c331d758f321ac2841c2810",
+      "computedHash": "2072ec8762306f7174d2fb0b9a200a0039819c590efc61cca335c7628b016cb0",
       "andes": {
         "paths": [
           "claude/andes-angular/skills/angular-developer",
           "copilot/andes-angular/skills/angular-developer"
         ],
-        "treeSha256": "99568786ce00c2919add196c1fcc9bd0d96c9e5edd062ac995f325b53900bef3",
+        "treeSha256": "dea36e2ea311fa38b774a1247f49d283af5f93bff443a9ec013dcb118bbcdaa3",
         "note": "Vendored byte-for-byte from angular/skills; repo-audit fails if this folder is edited locally."
       }
     }
